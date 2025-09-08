@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model alerts {
+  id          Int             @id @default(autoincrement())
+  device_id   Int
+  type        alert_type_enum
+  description String?
+  created_at  DateTime?       @default(now()) @db.Timestamp(6)
+  devices     devices         @relation(fields: [device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([device_id, created_at], map: "idx_alerts_device_time")
+}
+
+model devices {
+  id            Int          @id @default(autoincrement())
+  project_id    Int
+  serial_number String       @unique @db.VarChar(100)
+  location      String?      @db.VarChar(150)
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  alerts        alerts[]
+  projects      projects     @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  raw_data      raw_data[]
+  valid_data    valid_data[]
+}
+
+model projects {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(100)
+  description String?
+  created_at  DateTime? @default(now()) @db.Timestamp(6)
+  devices     devices[]
+}
+
+model raw_data {
+  id             Int                 @id @default(autoincrement())
+  device_id      Int
+  timestamp      DateTime            @db.Timestamp(6)
+  value          Decimal             @db.Decimal(12, 2)
+  classification classification_enum
+  created_at     DateTime?           @default(now()) @db.Timestamp(6)
+  devices        devices             @relation(fields: [device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  valid_data     valid_data[]
+
+  @@index([device_id, timestamp], map: "idx_raw_data_device_time")
+}
+
+model valid_data {
+  id          Int       @id @default(autoincrement())
+  raw_data_id Int
+  device_id   Int
+  timestamp   DateTime  @db.Timestamp(6)
+  value       Decimal   @db.Decimal(12, 2)
+  created_at  DateTime? @default(now()) @db.Timestamp(6)
+  devices     devices   @relation(fields: [device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  raw_data    raw_data  @relation(fields: [raw_data_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([device_id, timestamp], map: "idx_valid_data_device_time")
+}
+
+model DeviceHourlyStats {
+  device_id  Int
+  hour       Int
+  avg_value  Float
+  stddev_value Float?
+  samples    Int
+
+  @@ignore   // Para que Prisma no intente escribir en ella
+}
+
+
+enum alert_type_enum {
+  quarantine_consecutive
+  negative_delta
+  frozen_value
+}
+
+enum classification_enum {
+  valid
+  uncertain
+  quarantine
+}
