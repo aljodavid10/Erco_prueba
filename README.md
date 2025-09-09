@@ -138,7 +138,7 @@ Los tests usan mocks centralizados para **PrismaService**, lo que permite aislar
    pnpm run start:dev
    ```
 
-Servidor disponible en: [http://localhost:3000](http://localhost:3000)  
+Servidor disponible en: [http://localhost:8000](http://localhost:8000)  
 
 ---
 
